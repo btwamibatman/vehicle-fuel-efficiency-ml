@@ -115,6 +115,19 @@ class ANNConfig:
     seed: int = 42
 
 
+def _validate_training_split(X: pd.DataFrame, y, name: str) -> None:
+    """Reject empty, incomplete or silently misaligned supervised data."""
+    if len(X) == 0:
+        raise ValueError(f"{name} split must not be empty")
+    if len(X) != len(y):
+        raise ValueError(
+            f"{name} features and target have different lengths: {len(X)} != {len(y)}"
+        )
+    target_index = getattr(y, "index", None)
+    if target_index is not None and not X.index.equals(target_index):
+        raise ValueError(f"{name} feature and target indexes must match")
+
+
 def set_seeds(seed: int) -> None:
     random.seed(seed)
     np.random.seed(seed)
@@ -170,6 +183,8 @@ def train_ann(X_train: pd.DataFrame, y_train, X_val: pd.DataFrame, y_val,
     Epoch metrics are evaluated on whole splits AFTER the epoch update. Loss is
     MSE of train-standardised targets; MAE is inverse-transformed to MPG.
     """
+    _validate_training_split(X_train, y_train, "train")
+    _validate_training_split(X_val, y_val, "validation")
     if min(config.max_epochs, config.patience, config.batch_size) < 1:
         raise ValueError("epochs, patience and batch_size must be positive")
     set_seeds(config.seed)

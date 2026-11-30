@@ -43,6 +43,20 @@ def test_dense_conversion_handles_sparse_and_rejects_nonfinite():
         _dense_float32(np.array([[np.inf]]))
 
 
+def test_training_rejects_invalid_or_misaligned_splits():
+    features = pd.DataFrame({"placeholder": [1.0, 2.0]}, index=[10, 11])
+    target = pd.Series([20.0, 30.0], index=features.index)
+
+    with pytest.raises(ValueError, match="train split must not be empty"):
+        train_ann(features.iloc[:0], target.iloc[:0], features, target)
+    with pytest.raises(ValueError, match="train features and target have different lengths"):
+        train_ann(features, target.iloc[:1], features, target)
+    with pytest.raises(ValueError, match="train feature and target indexes must match"):
+        train_ann(features, target.sort_index(ascending=False), features, target)
+    with pytest.raises(ValueError, match="validation split must not be empty"):
+        train_ann(features, target, features.iloc[:0], target.iloc[:0])
+
+
 def test_training_only_imputation_scaling_and_unknown_categories(real_rows):
     train, val, _ = real_rows
     Xt, yt = split_xy(train)
