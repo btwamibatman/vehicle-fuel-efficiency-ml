@@ -22,10 +22,21 @@ def compute_metrics(y_true, y_pred) -> dict[str, float]:
     is better). R^2 is unitless: 1 is perfect, 0 equals always predicting the
     mean of the data it was computed on, negative is worse than that.
     """
+    actual = np.asarray(y_true)
+    predicted = np.asarray(y_pred)
+    if actual.ndim != 1 or predicted.ndim != 1:
+        raise ValueError("Metric inputs must be one-dimensional")
+    if actual.shape != predicted.shape:
+        raise ValueError("Metric inputs must have the same length")
+    if actual.size < 2:
+        raise ValueError("At least two observations are required to compute R-squared")
+    if not np.isfinite(actual).all() or not np.isfinite(predicted).all():
+        raise ValueError("Metric inputs must contain only finite values")
+
     return {
-        "mae": float(mean_absolute_error(y_true, y_pred)),
-        "rmse": float(np.sqrt(mean_squared_error(y_true, y_pred))),
-        "r2": float(r2_score(y_true, y_pred)),
+        "mae": float(mean_absolute_error(actual, predicted)),
+        "rmse": float(np.sqrt(mean_squared_error(actual, predicted))),
+        "r2": float(r2_score(actual, predicted)),
     }
 
 
@@ -62,7 +73,7 @@ def save_results(result: dict, filename: str) -> Path:
     """Write a result dict as JSON under ``reports/results/``."""
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     path = RESULTS_DIR / filename
-    path.write_text(json.dumps(result, indent=2))
+    path.write_text(json.dumps(result, indent=2, allow_nan=False))
     return path
 
 

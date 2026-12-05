@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 from sklearn.linear_model import LinearRegression
 
-from vehicle_efficiency.evaluation import compute_metrics, cross_validate_pipeline
+from vehicle_efficiency.evaluation import compute_metrics, cross_validate_pipeline, save_results
 from vehicle_efficiency.models import build_baseline, make_pipeline
 from vehicle_efficiency.preprocessing import RAW_FEATURES, add_features
 
@@ -79,6 +79,30 @@ def test_metrics_known_values():
 def test_perfect_prediction_metrics():
     m = compute_metrics([5.0, 7.0, 9.0], [5.0, 7.0, 9.0])
     assert m == {"mae": 0.0, "rmse": 0.0, "r2": 1.0}
+
+
+@pytest.mark.parametrize(
+    ("actual", "predicted", "message"),
+    [
+        ([1.0], [1.0], "At least two observations"),
+        ([1.0, 2.0], [1.0], "same length"),
+        ([1.0, np.nan], [1.0, 2.0], "finite values"),
+        ([1.0, 2.0], [1.0, np.inf], "finite values"),
+        ([[1.0], [2.0]], [[1.0], [2.0]], "one-dimensional"),
+    ],
+)
+def test_metrics_reject_invalid_inputs(actual, predicted, message):
+    with pytest.raises(ValueError, match=message):
+        compute_metrics(actual, predicted)
+
+
+def test_save_results_rejects_non_standard_json_numbers(tmp_path, monkeypatch):
+    monkeypatch.setattr("vehicle_efficiency.evaluation.RESULTS_DIR", tmp_path)
+
+    with pytest.raises(ValueError, match="Out of range float values"):
+        save_results({"mae": float("nan")}, "invalid.json")
+
+    assert not (tmp_path / "invalid.json").exists()
 
 
 def test_linear_regression_builder_fits_scales_and_supports_ridge():
