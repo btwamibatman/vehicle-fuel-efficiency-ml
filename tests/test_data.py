@@ -99,6 +99,13 @@ def test_schema_rejects_missing_target_and_out_of_scope_fuel():
     assert "target" in str(exc.value) and "fuel types" in str(exc.value)
 
 
+def test_split_rejects_too_few_distinct_duplicate_groups():
+    df = tiny_frame(n=6, n_duplicates=0)
+
+    with pytest.raises(ValueError, match="At least seven distinct duplicate groups"):
+        make_splits(df)
+
+
 def test_splits_do_not_overlap_and_cover_everything():
     df = tiny_frame()
     s = make_splits(df)

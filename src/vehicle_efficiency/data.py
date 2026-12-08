@@ -151,6 +151,13 @@ def make_splits(df: pd.DataFrame, seed: int = RANDOM_SEED) -> dict[str, pd.DataF
     differ slightly from the targets.
     """
     groups = _duplicate_groups(df)
+    # The two-stage 70/15/15 split needs at least two groups in the
+    # outer remainder so the validation/test split can separate them.
+    if groups.nunique() < 7:
+        raise ValueError(
+            "At least seven distinct duplicate groups are required to create "
+            "non-empty train, validation, and test splits"
+        )
     outer = GroupShuffleSplit(n_splits=1, train_size=TRAIN_FRAC, random_state=seed)
     train_idx, rest_idx = next(outer.split(df, groups=groups))
     rest = df.iloc[rest_idx]
