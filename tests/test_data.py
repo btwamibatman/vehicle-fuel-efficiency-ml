@@ -100,7 +100,8 @@ def test_schema_rejects_missing_target_and_out_of_scope_fuel():
 
 
 def test_split_rejects_too_few_distinct_duplicate_groups():
-    df = tiny_frame(n=3, n_duplicates=0)
+    df = tiny_frame(n=4, n_duplicates=0)
+    df.loc[3, GROUP_COLUMNS] = df.loc[0, GROUP_COLUMNS].to_numpy()
 
     with pytest.raises(ValueError, match="At least four distinct duplicate groups"):
         make_splits(df)
